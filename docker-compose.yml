@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  ai-workplace-detector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-workplace-detector
+    restart: always
+    environment:
+      # API Configuration
+      - BASE_URL=https://172.16.10.107:8080
+      - API_PASSWORD=Admin@123
+      - FETCH_INTERVAL_SECONDS=300
+
+      # Detection Thresholds
+      - CONFIDENCE_MIN=0.80
+      - CONFIDENCE_MAX=1.0
+
+      # Database Configuration
+      - SQL_ENABLED=true
+      - DB_DRIVER=ODBC Driver 18 for SQL Server
+      - DB_SERVER=172.16.32.23
+      - DB_NAME=VMS_TEST_2025
+      - DB_USER=Vaps
+      - DB_PASSWORD=Vts@3214
+      - DB_ENCRYPT=no
+      - DB_TRUST_SERVER_CERTIFICATE=yes
+
+    # Optional: Use this to mount a local .env file instead of hardcoding above
+    # env_file:
+    #   - .env
+
+    networks:
+      - ai-workplace-network
+
+    # Optional: Add logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # Optional: Resource limits
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: '0.5'
+    #       memory: 512M
+    #     reservations:
+    #       cpus: '0.25'
+    #       memory: 256M
+
+networks:
+  ai-workplace-network:
+    driver: bridge
+
