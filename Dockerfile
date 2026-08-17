@@ -8,6 +8,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y \
     curl \
     gnupg \
+    tzdata \
     unixodbc \
     unixodbc-dev \
     && curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add - \
@@ -30,4 +31,3 @@ COPY main.py config.py database.py ./
 
 # Run the application
 CMD ["python", "-u", "main.py"]
-

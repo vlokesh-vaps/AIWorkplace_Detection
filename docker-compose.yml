@@ -12,6 +12,9 @@ services:
       - BASE_URL=https://172.16.10.107:8080
       - API_PASSWORD=Admin@123
       - FETCH_INTERVAL_SECONDS=300
+      - SCHEDULE_START=09:00
+      - SCHEDULE_END=18:00
+      - SCHEDULE_TIMEZONE=Asia/Kolkata
 
       # Detection Thresholds
       - CONFIDENCE_MIN=0.80
@@ -54,4 +57,3 @@ services:
 networks:
   ai-workplace-network:
     driver: bridge
-

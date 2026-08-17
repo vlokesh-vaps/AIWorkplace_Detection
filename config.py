@@ -7,7 +7,12 @@ load_dotenv()
 # API Settings
 BASE_URL = os.getenv("BASE_URL", "https://172.16.10.107:8080")
 API_PASSWORD = os.getenv("API_PASSWORD", "Admin@123")
-FETCH_INTERVAL_SECONDS = int(os.getenv("FETCH_INTERVAL_SECONDS", "300"))
+FETCH_INTERVAL_SECONDS = int(os.getenv("FETCH_INTERVAL_SECONDS", "20"))
+
+# Polling schedule. Times are local to SCHEDULE_TIMEZONE and use 24-hour HH:MM.
+SCHEDULE_START = os.getenv("SCHEDULE_START", "09:00")
+SCHEDULE_END = os.getenv("SCHEDULE_END", "18:00")
+SCHEDULE_TIMEZONE = os.getenv("SCHEDULE_TIMEZONE", "Asia/Kolkata")
 
 # Detection Confidence Bounds
 CONFIDENCE_MIN = float(os.getenv("CONFIDENCE_MIN", "0.88"))

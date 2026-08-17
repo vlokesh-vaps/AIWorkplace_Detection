@@ -1,13 +1,15 @@
 import ssl
 import time
-from datetime import datetime
+from datetime import datetime, time as datetime_time, timedelta
+from zoneinfo import ZoneInfo
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.ssl_ import create_urllib3_context
 
 from config import (
     BASE_URL, API_PASSWORD, FETCH_INTERVAL_SECONDS,
-    CONFIDENCE_MIN, CONFIDENCE_MAX
+    CONFIDENCE_MIN, CONFIDENCE_MAX, SCHEDULE_START, SCHEDULE_END,
+    SCHEDULE_TIMEZONE
 )
 from database import DatabaseManager
 
@@ -29,6 +31,28 @@ class LegacySSLAdapter(HTTPAdapter):
 session = requests.Session()
 session.verify = False
 session.mount('https://', LegacySSLAdapter())
+
+
+def _parse_schedule_time(value: str) -> datetime_time:
+    return datetime.strptime(value, "%H:%M").time()
+
+
+SCHEDULE_START_TIME = _parse_schedule_time(SCHEDULE_START)
+SCHEDULE_END_TIME = _parse_schedule_time(SCHEDULE_END)
+SCHEDULE_ZONE = ZoneInfo(SCHEDULE_TIMEZONE)
+
+
+def seconds_until_schedule_start(now: datetime) -> int:
+    """Returns seconds until the next scheduled start, in the configured timezone."""
+    next_start = datetime.combine(now.date(), SCHEDULE_START_TIME, tzinfo=SCHEDULE_ZONE)
+    if now >= next_start:
+        next_start += timedelta(days=1)
+    return max(1, int((next_start - now).total_seconds()))
+
+
+def is_polling_time(now: datetime) -> bool:
+    """Checks whether polling is enabled at the supplied timezone-aware time."""
+    return SCHEDULE_START_TIME <= now.time() < SCHEDULE_END_TIME
 
 
 def login() -> str:
@@ -53,7 +77,7 @@ def get_detector_data(sid: str) -> list:
 
 def process_detector_data(detectors: list) -> list:
     """Extracts zone information and filters detected persons by confidence bounds."""
-    capture_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    capture_time = datetime.now(SCHEDULE_ZONE).strftime("%Y-%m-%d %H:%M:%S")
     workplace_results = []
 
     for channel in detectors:
@@ -92,9 +116,20 @@ def main():
     print("AI Workplace People Detection System Started")
     print(f"Target URL: {BASE_URL}")
     print(f"Database Logging Enabled: {db_manager.is_configured()}")
+    print(f"Polling Schedule: {SCHEDULE_START}-{SCHEDULE_END} ({SCHEDULE_TIMEZONE})")
     print("=" * 70)
 
     while True:
+        now = datetime.now(SCHEDULE_ZONE)
+        if not is_polling_time(now):
+            wait_seconds = seconds_until_schedule_start(now)
+            print(
+                f"[{now.strftime('%Y-%m-%d %H:%M:%S %Z')}] Outside polling schedule. "
+                f"Next run in {wait_seconds} seconds."
+            )
+            time.sleep(wait_seconds)
+            continue
+
         try:
             sid = login()
             detector_data = get_detector_data(sid)
@@ -104,7 +139,7 @@ def main():
             db_manager.save_detection_results(results)
 
             # Console output summary
-            print(f"\n[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Polled {len(results)} zones.")
+            print(f"\n[{datetime.now(SCHEDULE_ZONE).strftime('%Y-%m-%d %H:%M:%S %Z')}] Polled {len(results)} zones.")
             occupied_zones = [z for z in results if z["person_count"] > 0]
             if occupied_zones:
                 print(f"Occupied Zones ({len(occupied_zones)}):")

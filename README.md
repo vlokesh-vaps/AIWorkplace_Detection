@@ -8,15 +8,15 @@ An automated monitoring service that polls AI deep detector hardware endpoints, 
 
 ```mermaid
 flowchart TD
-    A[Start Polling Loop / 5 Min Interval] --> B[Authenticate with API: GET /login]
+    A[Start Polling Loop (5 min interval)] --> B[Authenticate with API: GET /login]
     B --> C[Fetch Detector Data: GET /deep_detector]
     C --> D[Process & Filter Detections]
-    D --> E{Person Class & Confidence in [0.88, 1.0]?}
+    D --> E{class == "person" AND confidence between 0.88 and 1.0 (inclusive)?}
     E -->|Yes| F[Extract Person ID & Confidence]
     E -->|No| G[Mark Person Present = 0]
-    F --> H[Resolve/Insert AIWorkplaceMaster Zone Record]
+    F --> H[Resolve/Insert AIWorkplaceMaster zone record]
     G --> H
-    H --> I[Insert Telemetry Logs into AIWorkplace_DetectionLog]
+    H --> I[Insert telemetry into AIWorkplace_DetectionLog]
     I --> J[Sleep for FETCH_INTERVAL_SECONDS]
     J --> A
 ```
@@ -157,6 +157,9 @@ Create a `.env` file in the root directory:
 BASE_URL=
 API_PASSWORD=
 FETCH_INTERVAL_SECONDS=
+SCHEDULE_START=09:00
+SCHEDULE_END=18:00
+SCHEDULE_TIMEZONE=Asia/Kolkata
 
 # Detection Thresholds
 CONFIDENCE_MIN=0.88
